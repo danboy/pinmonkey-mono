@@ -159,5 +159,10 @@ Located at `app/src/pages/games/pinmonkey/`. Key patterns:
 - `spawnCheckRef` — set to spawn position after a level transition; BFS safety net runs on that position for one frame, then clears to null.
 - **Critical:** The `ladderAtSpawn` check in the BFS safety net MUST be gated on `spawnCheckRef.current != null`. Without this gate, the BFS fires every frame the player stands on a ladder tile, ejecting them before ladder detection can run.
 
+**Editor JSON panel (`editor/main.js`)**
+- `jsonDraft` is a separate editable copy of the live `mapDataJson` — decoupled so typing doesn't get clobbered by re-renders from state changes.
+- Draft re-syncs to live data only when the panel opens (`showJson` toggling true), not on every `levels`/`map` change.
+- `applyJsonEdits` requires the parsed JSON to be an object with a `levels` array; anything else sets `jsonError` and skips `setMap`/`setLevels`. `pushHistory()` runs before applying so Apply is undoable.
+
 **Deploy**
 - `npm run deploy` — only run when explicitly instructed. It builds and pushes to production GCS.

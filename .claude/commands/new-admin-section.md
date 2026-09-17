@@ -51,6 +51,10 @@ await post(payload)
 refetch(true)
 ```
 
+## Styling reminder
+
+Admin pages have a history of hand-rolled raw HTML (`<button>`/`<select>`/`<input>` with inline `style={{...}}`) instead of the shared `components/forms` + `Table`/`Button` components. If you do reach for a raw form element, don't hardcode `fontFamily` — native form controls don't inherit `body`'s font, so they need `theme.monoFont` explicitly (see `new-page` skill's Font section) or, better, just use the shared components, which already handle it.
+
 ## Security checklist for new admin routes
 
 - Controller actions only reachable via `api/src/routes/admin.js` (JWT + admin role required by middleware)

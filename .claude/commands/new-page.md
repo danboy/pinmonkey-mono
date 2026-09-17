@@ -82,3 +82,7 @@ export const $ARGUMENTSShow = () => {
 ```js
 const [{ session: { user } }] = useStateValue()
 ```
+
+## Font
+
+The app-wide font is Silkscreen, set once via `theme.monoFont` (`app/src/theme/defaults/index.js`) and applied to `body` in `GlobalStyle` — everything inherits it for free. Don't hardcode `font-family` in a new page/component. The only place you'd ever need it explicitly is a native `button`/`input`/`select`/`textarea` element, which doesn't inherit font from `body` per browser default — in that case reference the shared constant (`${({ theme }) => theme.monoFont}` in a styled-component, or `theme.monoFont` in a plain inline-style object), never a literal string. Several admin pages had raw `style={{ fontFamily: 'monospace' }}` (generic, not even the right font) — that's the bug pattern to avoid.

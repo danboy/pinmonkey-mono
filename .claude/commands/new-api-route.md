@@ -39,6 +39,16 @@ export default $ARGUMENTSController
 `BaseController` auto-provides: `index`, `show`, `create`, `update`, `delete`.
 Override only what differs.
 
+**Gotcha — method binding:** `BaseController`'s constructor only auto-binds `index`/`show`/`create`/`update`/`delete`. Any custom method you add (like `customAction` above) is registered directly as an Express handler (`ctrlrs.Foo.customAction`), which strips its `this`. Either bind it yourself in the constructor, or — simpler, and the pattern already used for `AddressController.randomLocation` and `LocationController.search` — just use the module-level `models` import directly instead of `this.model`/`this.pluralizedModel`, so binding never matters.
+
+**Gotcha — `RoleAssignment.create()` silently fails:** calling `models.RoleAssignment.create({ role_id, user_id, actor_id })` inserts `role_id` as `NULL` (a Sequelize association naming collision on that table) with no thrown error — the row just ends up broken. Use a raw insert instead, same as `User`'s `afterCreate` hook and `RoleAssignmentsController` already do:
+```js
+await models.sequelize.query(
+  "INSERT INTO role_assignments (role_id, user_id, actor_id) VALUES (:role_id, :user_id, :actor_id)",
+  { replacements: { role_id, user_id, actor_id } }
+)
+```
+
 ## 2. Route registration
 
 **Unauthenticated** (`api/src/routes/unauthenticated.js`):

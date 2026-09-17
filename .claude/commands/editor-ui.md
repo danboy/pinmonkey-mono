@@ -41,16 +41,29 @@ import { ModeButton, SidebarLabel } from './ui'
 ```
 
 `editor/paint-controls.js` exports:
-- `TEXTURES` — the texture list (name/label) for `public/Sprites/Textures/`
-- `<PaintControls>` — shared tiles/decoration/overlay paint sidebar. Sections render only when their props are passed (`onSolidChange` → solid checkbox, `onEraseChange` → erase, `onOpacityChange` → opacity row). Call sites in `main.js` spread a shared `brush` object for the 8 common props.
+- `<PaintControls>` — shared tiles/decoration/overlay paint sidebar. Sections render only when their props are passed (`onSolidChange` → solid checkbox, `onEraseChange` → erase, `onOpacityChange` → opacity row). Call sites in `main.js` spread a shared `brush` object for the common props, including `selectedBrush`/`setSelectedBrush` (`{ kind: 'flat', sheet, tx, ty }` or `{ kind: 'stamp', stampId }`).
+- Tile art comes from `lib/tilesets.js` (`SHEETS`, `STAMPS`, `FLOOR_TILES`, `WALL_TILES` — Medieval Tavern 48px sheets under `public/Sprites/Medieval Tavern/`) and is drawn via `lib/tile-renderer.js`'s `drawTileCellRect`, shared with the live game canvas so the editor preview matches gameplay exactly.
 
 Only define a new styled component when nothing in `ui.js` fits — and if it's reusable, add it to `ui.js`.
 
 ## Editor state patterns (main.js)
 
 - `commitPlacementPatch(placementId, patch)` — updates NPC placement local state AND persists via `dungeonNpcUpdate` when the dungeon is saved. Use this for any placement mutation; never inline the update+persist pair.
-- `PLACEMENT_TILE_FIELDS` — config array (`field`, `label`, `hint`, `glyph`, `dashed`) driving both map tile markers (`<TileMarker>`) and sidebar pickers (`renderTilePicker`). To add a new pickable tile field on placements: add an entry here + add the field to the API (see the npc-placement-field skill). No new state or handlers needed.
-- `pickingTileFor` — single pick-mode state `{ id, field }`. Click handler writes `{ [field]: { x: col, y: row } }`. Don't add parallel picking states.
+- NPC placements' pickable tiles live in the `interaction_areas` array field (not top-level scalars) — `updateArea`/`addArea`/`removeArea` helpers wrap `commitPlacementPatch` for per-entry mutation, `renderAreaTilePicker(p, areaIndex, key, label, hint)` renders one entry's tile picker. See the npc-placement-field skill's "Array-shaped placement fields" section for the full pattern (this is the template to follow for any future list-of-objects placement field, not just NPCs).
+- `pickingTileFor` — single pick-mode state, shaped `{ id, areaIndex, key }` for area-entry tile fields. Don't add parallel picking states.
+- Extract a form/editor piece into its own module under `editor/` (e.g. `dialog-editor.js`, `dockable-panel.js`, `toast.js`) once it's needed in more than one place, or once it's a self-contained enough unit — import it back into `main.js` (and `admin/npcs/form.js` where relevant) rather than duplicating. `DialogEditor` is the precedent: originally local to `admin/npcs/form.js`, pulled out to `editor/dialog-editor.js` so both the admin NPC form and the dungeon editor's per-area dialog UI share one implementation.
+
+## Dockable / floating panels
+
+`editor/dockable-panel.js` exports `<DockablePanel id title edge>children</DockablePanel>` — wraps an existing panel (e.g. `<Sidebar>`, the Publish panel) with a drag-handle title bar so the user can pop it into a freely-draggable floating window, then drag it back near its `edge` (`'right'` or `'bottom'`) to snap back docked. Floating/docked state + position persists per `id` to `localStorage`. No new dependency — plain pointer events, matches the manual drag-tracking pattern already used for boundary drawing/resizing and entity drag-to-move in `main.js`.
+
+To make a new editor panel dockable: wrap its existing JSX in `<DockablePanel id="unique-id" title="Label" edge="right"|"bottom">...</DockablePanel>` — no changes needed inside the wrapped content.
+
+## Toast feedback (editor API errors)
+
+`editor/toast.js` exports `<Toast message kind onDismiss>` — small self-dismissing (4s) fixed bottom-center toast, styled from the `danger`/`highlight` theme tokens. Use this instead of `alert()` or letting a promise rejection go uncaught (uncaught API errors — e.g. a 422 validation error from a create/update call — otherwise surface as a webpack-dev-server "Uncaught runtime errors" overlay, which is a poor user-facing experience).
+
+Pattern: one `const [toastMsg, setToastMsg] = useState(null)` near the top of the component, `<Toast message={toastMsg} onDismiss={() => setToastMsg(null)} />` rendered once near the top of the JSX tree, and any API call site adds `.catch((err) => setToastMsg(err?.message || 'fallback message'))` (rolling back any optimistic local-state update in the same catch). See the NPC-create flow in `main.js` (`handleEntityClick`, npcs mode) for the worked example.
 
 ```js
 const IconButton = styled.button`

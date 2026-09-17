@@ -63,6 +63,10 @@ await fetch(`${process.env.API_URL}/endpoint`, {
 })
 ```
 
+**Gotcha:** never manually set `Authorization: JWT ${token}` on a raw `fetch` — `session.token` doesn't exist anymore post-migration, so this silently sends the literal string `"JWT undefined"`. The API's `checkToken` prioritizes that header over the auth cookie, so a bogus header actively shadows a valid cookie and 401s. This exact bug shipped in `Avatar.js`'s upload handler (leftover pre-migration code) — `credentials: 'include'` is the only auth a raw `fetch` needs.
+
+Also never set a `Content-Type`/`ContentType` header alongside a `FormData` body — the browser must set it itself (with the multipart boundary). Setting it yourself breaks the boundary and the server can't parse the upload.
+
 ## Session state
 
 `session.user` is the login signal — not `session.token` (token no longer in state).
