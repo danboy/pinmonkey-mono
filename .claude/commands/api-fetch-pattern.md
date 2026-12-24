@@ -53,17 +53,21 @@ await apiFetch({ path: '/endpoint', method: 'POST', payload: { ... } })
 
 ## File uploads
 
+Use `useFileQuery` (from `hooks`) — don't hand-roll a raw `fetch`+`FormData` call:
+
 ```js
+import { useFileQuery } from 'hooks'
+
+const { post: upload, data, isFetching } = useFileQuery({ url: '/endpoint' })
+
 const formData = new FormData()
 formData.append('file', files[0], files[0].name)
-await fetch(`${process.env.API_URL}/endpoint`, {
-  method: 'POST',
-  body: formData,
-  credentials: 'include'
-})
+await upload(formData)
 ```
 
-**Gotcha:** never manually set `Authorization: JWT ${token}` on a raw `fetch` — `session.token` doesn't exist anymore post-migration, so this silently sends the literal string `"JWT undefined"`. The API's `checkToken` prioritizes that header over the auth cookie, so a bogus header actively shadows a valid cookie and 401s. This exact bug shipped in `Avatar.js`'s upload handler (leftover pre-migration code) — `credentials: 'include'` is the only auth a raw `fetch` needs.
+It already handles `credentials: 'include'` and the 401-refresh-retry dance consistently with `useGetQuery`/`usePostQuery`. If you must drop to a raw `fetch` for a file upload (e.g. outside a component), it still only needs `credentials: 'include'` — never a manual `Authorization` header.
+
+**Gotcha (historical, fixed 2026-12-22):** `useFileQuery` itself used to still read the removed `session.token`/`session.refreshToken` fields and call `refreshAccessToken` with its old pre-cookie-migration signature — a real bug affecting every caller (`Avatar.js`, `PostForm.js`, `hooks/api/assets.js`, `pages/posts/create.js`), not just one. A manually set `Authorization: JWT ${token}` header on a raw `fetch` has the same failure mode: `session.token` doesn't exist post-migration, so it silently sends the literal string `"JWT undefined"`, and the API's `checkToken` prioritizes that header over the auth cookie — a bogus header actively shadows a valid cookie and 401s. `Avatar.js`'s upload handler shipped exactly this (leftover pre-migration code) before being migrated onto the now-fixed `useFileQuery`.
 
 Also never set a `Content-Type`/`ContentType` header alongside a `FormData` body — the browser must set it itself (with the multipart boundary). Setting it yourself breaks the boundary and the server can't parse the upload.
 
