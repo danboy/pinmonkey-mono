@@ -9,23 +9,22 @@ Create `api/src/controllers/$ARGUMENTS.js` (or `admin/$ARGUMENTS.js` for admin r
 ```js
 import BaseController from './base.js'
 import models from '../models/index.js'
+import { pick } from './helpers/pick.js'
 
 class $ARGUMENTSController extends BaseController {
   constructor() {
     super('$ARGUMENTSModel', {
       exclude: ['password', 'member_id', 'owner_id'],
       instanceSearchAttribute: 'slug',  // or 'id'
+      fields: ['field1', 'field2'],  // what create/update may save; 405 without it
     })
     // Bind custom methods
     this.customAction = this.customAction.bind(this)
   }
 
   customAction(req, res, next) {
-    // Whitelist fields — never spread req.body directly
-    const allowed = ['field1', 'field2']
-    const body = Object.fromEntries(
-      Object.entries(req.body).filter(([k]) => allowed.includes(k))
-    )
+    // Only listed columns — never pass or spread req.body
+    const body = pick(req.body, ['field1', 'field2'])
 
     models.$ARGUMENTSModel.create(body)
       .then((item) => res.status(201).send({ item }))
@@ -128,7 +127,8 @@ Run: `npm test -- test/integration/$ARGUMENTS.test.js`
 ## Security checklist
 
 - [ ] Auth: unauthenticated routes intentional? Otherwise use `user/index.js`
-- [ ] Mass assignment: whitelist fields with `fields: [...]`, never `update(req.body)`
+- [ ] Mass assignment: `fields` option or `pick(req.body, FIELDS)`, never `req.body` itself, also not spread
+- [ ] Ownership: `canManageLocation`/`canManageAddress`/`canManageItem` for anything at a place; `user_id`/`actor_id` from `res.locals.actor`
 - [ ] SQL injection: named `replacements:` + `QueryTypes.SELECT` for raw queries
 - [ ] Polymorphic types: allowlist before `models[type]` lookup
 - [ ] Response leakage: exclude `password`, `member_id`, `owner_id`

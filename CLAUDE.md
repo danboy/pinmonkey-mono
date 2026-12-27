@@ -19,7 +19,6 @@ Each subdirectory has its own `CLAUDE.md` with more specific conventions.
 npm start                  # run server
 npm run inspect            # run with Node inspector (nodemon)
 npm test                   # run vitest suite (uses the pinmonkey_test DB)
-npm run features           # run cucumber feature tests
 npm run test:watch         # watch mode for unit tests
 
 npm run db:migrate         # run pending migrations
@@ -50,7 +49,7 @@ npm run db:seed:all        # run all seeders
 
 **Database:** PostgreSQL with PostGIS extension. Sequelize CLI config lives in `db/config.js`. Migrations in `db/migrations/`, seeders in `db/seeders/`. There is no `.sequelizerc`: run sequelize-cli from `api/db/` (the npm scripts already do).
 
-**Real-time:** Socket.io is wired up; controllers can emit on `res.io` after mutations when a `socket` option is set on the controller.
+**Real-time:** Socket.io is wired up; controllers can emit on `res.io` after mutations when a `socket` option is set on the controller. Trivia and karaoke have their own helpers; see `api/AGENTS.md`.
 
 **Caching:** `src/lib/middleware/cache.js` provides in-memory HTTP response caching (e.g., `mw.cache(60)` for 60-second TTL).
 
@@ -76,6 +75,7 @@ npm run build      # production build to dist/
 npm test           # vitest
 npm run test:ui    # vitest with UI
 npm run storybook  # Storybook on port 6006
+npm run lint       # ESLint, errors only
 ```
 
 ### Architecture
@@ -110,13 +110,22 @@ npm run storybook  # Storybook on port 6006
 
 ## Key Subsystems
 
-### Posts, Comments & Voting (`app/src/components/Post.js`)
+### Posts, Comments & Voting (`app/src/components/Post/`)
 
-- `ShowPosts` fetches posts with votes, media, and nested comments in one SQL query (raw SQL in `PostController.index`).
+- `ShowPosts` fetches posts with votes, media, and nested comments in one SQL query (raw SQL in `PostController.index`). Each of those is its own subquery: joining them together multiplies the counts.
 - Comments support replies via `parent_id` (self-referential `Comment` model). Top-level vs reply is determined by `parent_id IS NULL` in the SQL.
 - `PostComments` sends replies with `{ parent_id }` to `POST /posts/:id/comments`.
 - Post bodies, comments, and replies render via `react-markdown` (v9, no remark-gfm). The `Markdown` styled wrapper collapses paragraph margins for inline contexts.
-- Voting: `PUT /votes` with `{ post_id, id?, value }`. Toggle off by sending `value: 'removed'`.
+- Voting: `PUT /votes` with `{ post_id, value }`. The server finds your own vote for that post, so there is one per person. Toggle off by sending `value: 'removed'`.
+- What a post or comment is attached to is checked by `findSubject` (`api/src/controllers/helpers/subjects.js`).
+
+### Place Page (`app/src/pages/place/`)
+
+- `DetailsPanel` is one column on phones and two from `md` up, placed with grid areas. The section links are tabs from `md` up and a menu below.
+- Presentational parts (`PlaceHeader`, `VisitInfo`, `EventList`, `CommentBox`, `PlaceTags`) have stories; sample data is in `components/fixtures.js`.
+- Editing a place: hosts may change name and description, admins also slug, status and approval (`updateLocation` in `api/src/controllers/helpers/hosts.js`).
+
+- The host (`/host/places/:slug`) and admin (`/admin/places/:slug`) pages share `pages/place/manage/`: `ManageHeader` and `PlaceEditor`, where `isAdmin` adds the listing controls, photo deletion and new tags.
 
 ### User Profile (`app/src/pages/profile/show.js` + `api/src/controllers/users.js`)
 
@@ -139,8 +148,10 @@ npm run storybook  # Storybook on port 6006
 ### Geolocation
 
 - `GeolocationProvider` (`app/src/providers/geolocationProvider.js`) is the single source. All components read via `useGeolocation` hook — never create independent `watchPosition` calls.
-- Runs two parallel `watchPosition` calls: one `enableHighAccuracy: false` (fast network fix) and one `enableHighAccuracy: true` (precise GPS). Both funnel through `applyUpdate`, which applies EMA smoothing (α=0.3) and rejects fixes worse than 200m accuracy.
-- IP geolocation fallback (`ipapi.co` → `ipinfo.io`) loads immediately while GPS warms up. Hard Chicago fallback only if both IP services fail.
+- `source` says how good the position is: `fallback` (hardcoded Chicago) < `ip` < `approximate` (device, worse than 200m) < `gps`.
+- To center a Leaflet map on the user, call `useFollowDevice(map, { zoom })`; don't pan once on `!loading`, which locks onto the roughest guess.
+- Runs two parallel `watchPosition` calls: one `enableHighAccuracy: false` (fast network fix) and one `enableHighAccuracy: true` (precise GPS). Both funnel through `applyUpdate`, which applies EMA smoothing (α=0.3). Fixes worse than 200m skip the smoothing and are only used until a precise one arrives.
+- IP geolocation fallback (`ipapi.co` → `ipinfo.io`) loads alongside the device watches, to have something while GPS warms up. Both services rate-limit (429), so the Chicago fallback is common in development.
 - Restarts watches and resets EMA on `visibilitychange` → visible (handles GPS drift after tab backgrounding).
 
 ### Pinmonkey Dungeon Game

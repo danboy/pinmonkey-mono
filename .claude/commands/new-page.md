@@ -35,10 +35,11 @@ import { Card, Title } from 'components'
 
 export const $ARGUMENTSShow = () => {
   const { id } = useParams()
-  const { data, isFetching } = useGetQuery({ url: `/$ARGUMENTS/${id}` })
+  const { data } = useGetQuery({ url: `/$ARGUMENTS/${id}` })
 
-  if (isFetching) return null
   if (!data) return null
+  // The API answers 200 with a null record when nothing matches.
+  if (!data.$ARGUMENTS) return <Title level={4}>This page isn't here anymore</Title>
 
   return (
     <Card>
@@ -72,6 +73,12 @@ export const $ARGUMENTSShow = () => {
 
 **Gotcha — route param value must match the API controller's `instanceSearchAttribute`** (see `new-api-route` skill): if the controller resolves by `id` but a link/kebab-menu action on another page builds the URL with `.slug` (or vice versa), nothing errors — the fetch just finds nothing and the page renders blank. Check the controller before wiring up links, not after a bug report.
 
+## Layout
+
+- Phones first: one column in reading order; move side information next to it from `breakpoint('md')` up with grid areas, so the markup order stays the reading order.
+- Split what draws from what fetches. The drawing part gets stories; components that fetch don't.
+- Give empty lists and failed saves a sentence of their own.
+
 ## Private vs public
 
 - **Private** (requires login): nest under `<PrivateRoute />` in `app/src/routes/index.js`
@@ -87,4 +94,4 @@ const [{ session: { user } }] = useStateValue()
 
 ## Font
 
-The app-wide font is Silkscreen, set once via `theme.monoFont` (`app/src/theme/defaults/index.js`) and applied to `body` in `GlobalStyle` — everything inherits it for free. Don't hardcode `font-family` in a new page/component. The only place you'd ever need it explicitly is a native `button`/`input`/`select`/`textarea` element, which doesn't inherit font from `body` per browser default — in that case reference the shared constant (`${({ theme }) => theme.monoFont}` in a styled-component, or `theme.monoFont` in a plain inline-style object), never a literal string. Several admin pages had raw `style={{ fontFamily: 'monospace' }}` (generic, not even the right font) — that's the bug pattern to avoid.
+The app-wide font is set once via `theme.monoFont` (`app/src/theme/defaults/index.js`) and applied to `body` in `GlobalStyle` — everything inherits it for free. Don't hardcode `font-family` in a new page/component. The only place you'd ever need it explicitly is a native `button`/`input`/`select`/`textarea` element, which doesn't inherit font from `body` per browser default — in that case reference the shared constant (`${({ theme }) => theme.monoFont}` in a styled-component, or `theme.monoFont` in a plain inline-style object), never a literal string. Several admin pages had raw `style={{ fontFamily: 'monospace' }}` (generic, not even the right font) — that's the bug pattern to avoid.

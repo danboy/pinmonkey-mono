@@ -4,7 +4,7 @@ Scaffold a complete new admin section for the resource named: $ARGUMENTS
 
 ## API side (`api/`)
 
-1. **Controller** — create `api/src/controllers/admin/$ARGUMENTS.js` extending `BaseController`. Bind any custom methods in the constructor. Use `models` from `../models/index.js`. Exclude sensitive fields.
+1. **Controller** — create `api/src/controllers/admin/$ARGUMENTS.js` extending `BaseController`, with a `fields` list of the columns it may save (without it, create and update answer 405). Bind any custom methods in the constructor. Use `models` from `../models/index.js`. Exclude sensitive fields.
 
 2. **Route** — add to `api/src/routes/admin.js`:
    ```js
@@ -17,7 +17,7 @@ Scaffold a complete new admin section for the resource named: $ARGUMENTS
 ## App side (`app/`)
 
 4. **Page files** — create under `app/src/pages/admin/$ARGUMENTS/` (kebab-case):
-   - `list.js` — `useGetQuery` with `setPath` for pagination; `Paginate` + `Table` components
+   - `list.js` — `usePagedTable` + `<TableFilters>` + `PaginateTable` with `addItem` for the red "+" (see `pages/admin/places/list.js`)
    - `show.js` — `useGetQuery({ url: '/admin/$ARGUMENTS/${id}' })`
    - `new.js` — `usePostQuery({ url: '/admin/$ARGUMENTS' })`; navigate on success
    - `edit.js` — `useGetQuery` + `usePostQuery({ method: 'PUT' })`
@@ -60,6 +60,7 @@ Admin pages have a history of hand-rolled raw HTML (`<button>`/`<select>`/`<inpu
 ## Security checklist for new admin routes
 
 - Controller actions only reachable via `api/src/routes/admin.js` (JWT + admin role required by middleware)
-- Whitelist fields — never `update(req.body)` directly; use `fields: [...]`
+- Whitelist columns — the `fields` option, or `pick(req.body, FIELDS)` from `controllers/helpers/pick.js`; never save `req.body`
+- Reusing the controller on a host route? Add a check that the host manages that place
 - Never interpolate `req.query`/`req.params` into raw SQL — use `replacements:`
 - Validate any polymorphic type params against an allowlist before `models[type]` lookup

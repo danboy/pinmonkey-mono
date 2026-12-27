@@ -11,7 +11,7 @@ Cookies set by API on login/refresh:
 - `access_token` — 2-day maxAge, `httpOnly`, `SameSite` from `COOKIE_SAME_SITE` env (dev: `none`, prod: `lax`)
 - `refresh_token` — 30-day maxAge, same flags
 
-On 401: hooks automatically call `POST /refresh_token` (sends refresh cookie), then retry. On second 401: dispatch `LOGOUT`.
+On 401: hooks automatically call `POST /refresh_token` (sends refresh cookie), then retry. If the session can't be renewed: dispatch `LOGOUT`. A second 401 after a successful renewal is just an error. All of this is in `hooks/fetchWithRefresh.js`; `apiFetch` doesn't do it.
 
 ## In React containers — use hooks
 
@@ -57,6 +57,12 @@ useEffect(() => {
 }, [fetchUrl])
 ```
 Both bugs are real and already fixed inside `useLocationChat` — hit again by any new caller whose URL starts `null`/empty and fills in once something else (a parent fetch, a picked value) resolves.
+
+**Gotcha — refused requests don't throw:** `post()` resolves to `undefined` and sets the hook's `error` (`error.status`, `error.data` with the parsed body). Check the result before clearing a form:
+```js
+const res = await post(payload)
+if (!res) return // keep the form, show `error`
+```
 
 ## Outside React (fire-and-forget, callbacks)
 
