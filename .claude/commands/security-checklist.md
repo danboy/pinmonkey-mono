@@ -12,7 +12,9 @@ Work through each item. Flag any that fail or need attention. For each fix, add 
 - [ ] **Ownership** — a logged-in user or host may only change their own things. Being a host isn't enough: check the place with `canManageLocation`/`canManageAddress`/`canManageItem`. Check every route tier that exposes the handler, not just one.
 - [ ] **Ids in the body** — find "my" record by the signed-in user, never by an id the caller sent. Take `user_id`, `actor_id` and `owner_id` from `res.locals.actor`.
 - [ ] **Nested ids** — for `/a/:a_id/b/:id`, look up by both, for the response as well as the write.
-- [ ] **Socket messages** — no emails, tokens or answers; assume anyone is listening.
+- [ ] **Socket messages** — no emails, tokens or answers; assume anyone is listening. Event names and payloads never come from the caller (a public `POST /socket/:id` once let anyone send any event to everyone).
+- [ ] **Generic endpoints** — a route that returns or changes any type of a model (`/queue/:id`, `/queue_items`) must not get around the rules of a type with its own endpoints, such as trivia answers.
+- [ ] **Unused routes** — before securing an old route, check that the app calls it (`grep` its path in `app/src`). If nothing does, propose removing it.
 - [ ] **Polymorphic type injection** — any `models[req.body.someType]` lookup must validate against an allowlist first.
 - [ ] **Response leakage** — no `password`, `member_id`, `owner_id` in responses. Use `attributes: { exclude: this.exclude }` or destructure before sending.
 - [ ] **Rate limiting** — login, signup, password reset, and any other unauthenticated write routes have `authLimiter` or `signupLimiter` applied.

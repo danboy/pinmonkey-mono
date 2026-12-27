@@ -50,7 +50,7 @@ npm run db:backup          # dump and upload to Cloud Storage; server only, see 
 
 **Database:** PostgreSQL with PostGIS extension. Sequelize CLI config lives in `db/config.js`. Migrations in `db/migrations/`, seeders in `db/seeders/`. There is no `.sequelizerc`: run sequelize-cli from `api/db/` (the npm scripts already do).
 
-**Real-time:** Socket.io is wired up; controllers can emit on `res.io` after mutations when a `socket` option is set on the controller. Trivia and karaoke have their own helpers; see `api/AGENTS.md`.
+**Real-time:** Socket.io is wired up; controllers can emit on `res.io` after mutations when a `socket` option is set on the controller. Trivia and karaoke have their own helpers, and clients can't broadcast; see `api/AGENTS.md`.
 
 **Caching:** `src/lib/middleware/cache.js` provides in-memory HTTP response caching (e.g., `mw.cache(60)` for 60-second TTL).
 
@@ -62,7 +62,7 @@ Tests use Vitest + Supertest. New migrations must also be applied to the test DB
 ```bash
 npm test -- test/integration/blocked_users.test.js
 ```
-`test/helpers.js` provides `generateUserMeta`, `getTokenFor`, `random`, `uuid`. Tests hit a real database — no DB mocking. Runs share it, so a second one waits for the first; pushing `api/` runs the suite too (about 90 seconds).
+`test/helpers.js` provides `generateUserMeta`, `getTokenFor`, `random`, `uuid`. Tests hit a real database — no DB mocking. Runs share it, so a second one waits for the first; pushing `api/` runs the suite too (about 90 seconds). `git push production main` also deploys; see `api/docs/deploy.md`.
 
 ---
 

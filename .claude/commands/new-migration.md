@@ -88,7 +88,7 @@ cd db && NODE_ENV=test ../node_modules/.bin/sequelize db:migrate  # also migrate
 
 The local API restarts as soon as a model changes. Migrate the local database before adding a column to its model, or every query on that table fails.
 
-Production needs the migration too, before the new API starts: say so when reporting the work.
+Production runs it on deploy, while the old code is still up. So don't drop or rename a column in the same deploy that stops using it.
 
 ## Rules
 
