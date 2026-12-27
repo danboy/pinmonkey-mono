@@ -62,7 +62,7 @@ Tests use Vitest + Supertest. New migrations must also be applied to the test DB
 ```bash
 npm test -- test/integration/blocked_users.test.js
 ```
-`test/helpers.js` provides `generateUserMeta`, `getTokenFor`, `random`, `uuid`. Tests hit a real database — no DB mocking.
+`test/helpers.js` provides `generateUserMeta`, `getTokenFor`, `random`, `uuid`. Tests hit a real database — no DB mocking. Runs share it, so a second one waits for the first; pushing `api/` runs the suite too (about 90 seconds).
 
 ---
 

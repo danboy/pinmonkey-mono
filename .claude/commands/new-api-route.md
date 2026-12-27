@@ -50,6 +50,8 @@ await models.sequelize.query(
 )
 ```
 
+**Gotcha — `row.update(values)` leaves out earlier changes:** a field set as `row.field = x` before `row.update({ other })` is not saved, without any error. Put everything in `values`, or set the fields and call `row.save()`.
+
 ## 2. Route registration
 
 **Unauthenticated** (`api/src/routes/unauthenticated.js`):
@@ -122,7 +124,7 @@ describe('GET /$ARGUMENTS', () => {
 })
 ```
 
-Run: `npm test -- test/integration/$ARGUMENTS.test.js`
+Run: `npm test -- test/integration/$ARGUMENTS.test.js`. If another run has the test database, it waits for that one first.
 
 ## Security checklist
 
