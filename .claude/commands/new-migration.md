@@ -5,7 +5,7 @@ Create a Sequelize migration for: $ARGUMENTS
 ## Generate the file
 
 ```bash
-cd api && npx sequelize-cli migration:generate --name $ARGUMENTS
+cd api/db && npx sequelize-cli migration:generate --name $ARGUMENTS
 ```
 
 File lands in `api/db/migrations/YYYYMMDDHHMMSS-$ARGUMENTS.js`.
@@ -82,7 +82,8 @@ await queryInterface.createTable('table_name', {
 ```bash
 cd api
 npm run db:migrate           # run pending
-npx sequelize-cli db:migrate:undo  # undo last
+npm run db:migrate:undo      # undo last
+cd db && NODE_ENV=test ../node_modules/.bin/sequelize db:migrate  # also migrate the test DB, or tests fail
 ```
 
 ## Rules

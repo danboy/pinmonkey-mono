@@ -35,24 +35,30 @@ Font is always `'Silkscreen', monospace` (all pinmonkey game/editor text — loa
 `app/src/pages/games/pinmonkey/editor/ui.js` exports the editor's styled primitives:
 
 ```js
-import { ModeButton, SidebarLabel } from './ui'
-// ModeButton: takes $active prop — chrome bg, gold text/border when active
-// SidebarLabel: dim gold uppercase 0.6rem label
+import { ModeButton, SidebarLabel, EditorInput, EditorSelect, Hint, TextButton, OptionButton, IndentedSection, ButtonRow } from './ui'
 ```
 
+`editor/components/InspectorFields.js` builds labelled form controls on top of them: `TextField`, `NumberField`, `SelectField`, `CheckboxField`, `BoundaryField`, and `PlacedRow` (one expandable placed thing).
+
 `editor/paint-controls.js` exports:
-- `<PaintControls>` — shared tiles/decoration/overlay paint sidebar. Sections render only when their props are passed (`onSolidChange` → solid checkbox, `onEraseChange` → erase, `onOpacityChange` → opacity row). Call sites in `main.js` spread a shared `brush` object for the common props, including `selectedBrush`/`setSelectedBrush` (`{ kind: 'flat', sheet, tx, ty }` or `{ kind: 'stamp', stampId }`).
+- `<PaintControls>` — shared tiles/decoration/overlay paint sidebar. `options` holds the layer's own settings and decides which controls show: `{ erase, solid }` or `{ erase, opacity }`. `selectedBrush` is `{ kind: 'flat', sheet, tx, ty }`, `{ kind: 'stamp', stampId }` or `{ kind: 'clipboard' }`.
 - Tile art comes from `lib/tilesets.js` (`SHEETS`, `STAMPS`, `FLOOR_TILES`, `WALL_TILES` — Medieval Tavern 48px sheets under `public/Sprites/Medieval Tavern/`) and is drawn via `lib/tile-renderer.js`'s `drawTileCellRect`, shared with the live game canvas so the editor preview matches gameplay exactly.
 
 Only define a new styled component when nothing in `ui.js` fits — and if it's reusable, add it to `ui.js`.
 
-## Editor state patterns (main.js)
+## How the editor fits together
 
-- `commitPlacementPatch(placementId, patch)` — updates NPC placement local state AND persists via `dungeonNpcUpdate` when the dungeon is saved. Use this for any placement mutation; never inline the update+persist pair.
-- NPC placements' pickable tiles live in the `interaction_areas` array field (not top-level scalars) — `updateArea`/`addArea`/`removeArea` helpers wrap `commitPlacementPatch` for per-entry mutation, `renderAreaTilePicker(p, areaIndex, key, label, hint)` renders one entry's tile picker. See the npc-placement-field skill's "Array-shaped placement fields" section for the full pattern (this is the template to follow for any future list-of-objects placement field, not just NPCs).
-- `pickingTileFor` — single pick-mode state, shaped `{ id, areaIndex, key }` for area-entry tile fields. Don't add parallel picking states.
-- Extract a form/editor piece into its own module under `editor/` (e.g. `dialog-editor.js`, `dockable-panel.js`, `toast.js`) once it's needed in more than one place, or once it's a self-contained enough unit — import it back into `main.js` (and `admin/npcs/form.js` where relevant) rather than duplicating. `DialogEditor` is the precedent: originally local to `admin/npcs/form.js`, pulled out to `editor/dialog-editor.js` so both the admin NPC form and the dungeon editor's per-area dialog UI share one implementation.
-- `editor/components/` holds pieces split out of `main.js` purely for size/readability (no sharing requirement, unlike the above) once a section is cleanly prop-driven and not entangled with the rest of the file's state: `JsonPanel.js` (raw map_data JSON view/editor) and `PublishPanel.js` (dungeon name/slug/radius/location/publish form) are the precedent, split out 2026-12-22. Only extract a section this way if it doesn't require threading a large number of props — the ~2000-line Inspector/entity-editing block (monster/npc/item/ladder/exit forms) was deliberately left inline in that same pass because it shares `editingMonsterId`/`editingNpcId`/`editingLadderId`/`editingItemId`, `levels`/`setLevels`, `dbNpcs`, and click-to-select handlers with the rest of the canvas logic — extracting it would need 25+ threaded props, a forced refactor, not a clean one.
+`main.js` owns selection, brush and pointer gestures, and wires these together:
+
+- `map-edits.js` — every map edit as a pure `(levels, …) => levels` function, tested in `__tests__/`. Add new edits here, not inline in `main.js`.
+- `use-map-history.js` / `history.js` — the `{ map, levels }` document with undo/redo. Change the map only through `history.edit(update, key?)`; a `key` merges a run of edits (typing) into one undo step.
+- `use-npc-placements.js` — NPC placements. They are database rows, so `update(id, patch)` saves by itself (batched), outside undo and the Save button.
+- `use-dungeon-record.js` — loading, publish settings, saving.
+- `components/` — `EntityInspector` and `NpcInspector` (sidebars), `EditorToolbar`, `LevelTabs`, `PublishPanel`, `JsonPanel`, `TileCanvas`, `BoardMarkers`. They take data plus `onChange(id, patch)`-style callbacks and never call the API, so each has stories.
+
+A new pointer interaction is a new gesture `type` in `main.js` (see the comment above `boardRef`), not another set of state and refs. `pickingTile` (`{ id, areaIndex, key }`) is the only tile-picking state.
+
+`dialog-editor.js`, `color-picker.js` and `toast.js` are also used outside the editor.
 
 ## Dockable / floating panels
 
@@ -64,7 +70,7 @@ To make a new editor panel dockable: wrap its existing JSX in `<DockablePanel id
 
 `editor/toast.js` exports `<Toast message kind onDismiss>` — small self-dismissing (4s) fixed bottom-center toast, styled from the `danger`/`highlight` theme tokens. Use this instead of `alert()` or letting a promise rejection go uncaught (uncaught API errors — e.g. a 422 validation error from a create/update call — otherwise surface as a webpack-dev-server "Uncaught runtime errors" overlay, which is a poor user-facing experience).
 
-Pattern: one `const [toastMsg, setToastMsg] = useState(null)` near the top of the component, `<Toast message={toastMsg} onDismiss={() => setToastMsg(null)} />` rendered once near the top of the JSX tree, and any API call site adds `.catch((err) => setToastMsg(err?.message || 'fallback message'))` (rolling back any optimistic local-state update in the same catch). See the NPC-create flow in `main.js` (`handleEntityClick`, npcs mode) for the worked example.
+Use it through `useToast()` from `hooks`: render `toastElement` once, call `showToast(message)` on failure, and roll back any optimistic update.
 
 ```js
 const IconButton = styled.button`

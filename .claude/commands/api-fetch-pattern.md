@@ -43,6 +43,21 @@ await post(null, `/endpoint/${id}`)
 refetch(true)
 ```
 
+**Gotcha — `useGetQuery({ url })` with a `url` that starts falsy and resolves later:** the hook has a bare `if (!url) return` in its body (not an effect), so a falsy `url` makes the whole hook return `undefined` — destructuring its result throws. Pass a truthy placeholder instead, gated by `enabled`:
+```js
+useGetQuery({ url: fetchUrl || '/some/placeholder', enabled: !!fetchUrl })
+```
+Separately, the hook's internal `path` only seeds from `url` on mount (`useState(url)`) and never reacts to `url` changing afterward — a later-resolving `url` prop is silently ignored. Add an effect that calls `setEnabled`/`setPath`/`reFetch` when the real value arrives (the pattern `Weather`/`Transit`/`useLocationChat` all use):
+```js
+useEffect(() => {
+  if (!fetchUrl) return
+  setEnabled(true)
+  setPath(fetchUrl)
+  reFetch()
+}, [fetchUrl])
+```
+Both bugs are real and already fixed inside `useLocationChat` — hit again by any new caller whose URL starts `null`/empty and fills in once something else (a parent fetch, a picked value) resolves.
+
 ## Outside React (fire-and-forget, callbacks)
 
 ```js

@@ -38,6 +38,8 @@ Scaffold a complete new admin section for the resource named: $ARGUMENTS
 
 7. **Nav link** — add to the Admin nav/sidebar component.
 
+**Gotcha — route param value must match the controller's `instanceSearchAttribute`:** a table row's `onRowClick`/kebab "Edit" action that navigates with `.slug` against a controller keyed on `id` (or vice versa) doesn't error — it 404s silently and the target page just renders blank. Confirmed real bug in both an admin and a host activities table this way. Check the controller's `instanceSearchAttribute` before wiring any link, not after.
+
 ## Hooks pattern reminder
 
 All data fetching uses `useGetQuery` / `usePostQuery` from `hooks` — no global state, no dispatch, no token:

@@ -39,6 +39,8 @@ export default $ARGUMENTSController
 `BaseController` auto-provides: `index`, `show`, `create`, `update`, `delete`.
 Override only what differs.
 
+**Gotcha — `instanceSearchAttribute` must match every frontend link to this resource:** whichever value you pick (`'id'` or `'slug'`, default `'id'` if omitted) is what `show`/`update`/`delete` filter on. A frontend page that builds a link/fetch URL with the *other* one (e.g. passing `queue.slug` into a route whose controller resolves by `id`) doesn't error loudly — it just finds nothing, so the page renders blank or the fetch silently 404s. This has bitten real pages twice (admin and host activity-edit links both used `.slug` against an `id`-keyed controller). When scaffolding a page that links to `$ARGUMENTS/:param`, check the controller's `instanceSearchAttribute` first and use that exact field everywhere you build the URL.
+
 **Gotcha — method binding:** `BaseController`'s constructor only auto-binds `index`/`show`/`create`/`update`/`delete`. Any custom method you add (like `customAction` above) is registered directly as an Express handler (`ctrlrs.Foo.customAction`), which strips its `this`. Either bind it yourself in the constructor, or — simpler, and the pattern already used for `AddressController.randomLocation` and `LocationController.search` — just use the module-level `models` import directly instead of `this.model`/`this.pluralizedModel`, so binding never matters.
 
 **Gotcha — `RoleAssignment.create()` silently fails:** calling `models.RoleAssignment.create({ role_id, user_id, actor_id })` inserts `role_id` as `NULL` (a Sequelize association naming collision on that table) with no thrown error — the row just ends up broken. Use a raw insert instead, same as `User`'s `afterCreate` hook and `RoleAssignmentsController` already do:
@@ -121,7 +123,7 @@ describe('GET /$ARGUMENTS', () => {
 })
 ```
 
-Run: `node_modules/.bin/mocha --exit -r ./test/init.js test/integration/$ARGUMENTS.test.js`
+Run: `npm test -- test/integration/$ARGUMENTS.test.js`
 
 ## Security checklist
 

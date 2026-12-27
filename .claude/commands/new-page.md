@@ -70,6 +70,8 @@ export const $ARGUMENTSShow = () => {
 
 4. **Register router** — wire the router into `app/src/routes/index.js` under `<PrivateRoute>` if auth-required.
 
+**Gotcha — route param value must match the API controller's `instanceSearchAttribute`** (see `new-api-route` skill): if the controller resolves by `id` but a link/kebab-menu action on another page builds the URL with `.slug` (or vice versa), nothing errors — the fetch just finds nothing and the page renders blank. Check the controller before wiring up links, not after a bug report.
+
 ## Private vs public
 
 - **Private** (requires login): nest under `<PrivateRoute />` in `app/src/routes/index.js`

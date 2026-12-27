@@ -18,7 +18,7 @@ Each subdirectory has its own `CLAUDE.md` with more specific conventions.
 ```bash
 npm start                  # run server
 npm run inspect            # run with Node inspector (nodemon)
-npm test                   # run mocha unit tests
+npm test                   # run vitest suite (uses the pinmonkey_test DB)
 npm run features           # run cucumber feature tests
 npm run test:watch         # watch mode for unit tests
 
@@ -48,7 +48,7 @@ npm run db:seed:all        # run all seeders
 
 **Environment:** Copy `env.sample` to `.env`. Key vars: `PRIVATE_KEY`, `PUBLIC_KEY`, `ALGO=RS256`, `TOKEN_EXP`, `ISSUER`, `DB_*`, `GOOGLE_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS`.
 
-**Database:** PostgreSQL with PostGIS extension. Sequelize CLI config lives in `db/config.js`. Migrations in `db/migrations/`, seeders in `db/seeders/`. `.sequelizerc` sets all paths.
+**Database:** PostgreSQL with PostGIS extension. Sequelize CLI config lives in `db/config.js`. Migrations in `db/migrations/`, seeders in `db/seeders/`. There is no `.sequelizerc`: run sequelize-cli from `api/db/` (the npm scripts already do).
 
 **Real-time:** Socket.io is wired up; controllers can emit on `res.io` after mutations when a `socket` option is set on the controller.
 
@@ -58,9 +58,9 @@ npm run db:seed:all        # run all seeders
 
 ### Testing
 
-Tests use Mocha + Chai + Supertest. Run a single test file:
+Tests use Vitest + Supertest. New migrations must also be applied to the test DB (`cd db && NODE_ENV=test ../node_modules/.bin/sequelize db:migrate`). Run a single test file:
 ```bash
-node_modules/.bin/mocha --exit -r ./test/init.js test/models/person_test.js
+npm test -- test/integration/blocked_users.test.js
 ```
 `test/helpers.js` provides `generateUserMeta`, `getTokenFor`, `random`, `uuid`. Tests hit a real database — no DB mocking.
 
@@ -83,15 +83,16 @@ npm run storybook  # Storybook on port 6006
 **State management:** No Redux. State lives in React Context providers (`src/providers/`) and local component state. The `actions/` directory contains async functions, not Redux action creators (except for a few thunk-style dispatch wrappers).
 
 **Two-layer actions pattern:**
-- `src/actions/api/*.js` — raw `useFetch` calls that return API response data
+- `src/actions/api/*.js` — raw `apiFetch` calls that return API response data
 - `src/actions/*.js` — higher-level functions that call the API layer and return/dispatch typed action objects (`{ type: 'ACTION_TYPE', data: ... }`)
 
-**`useFetch`** (`src/actions/useFetch.js`) is the core HTTP utility — not a React hook despite the name. It wraps `fetch` with JSON headers and `Authorization: JWT <token>`.
+**`apiFetch`** (`src/actions/apiFetch.js`) is the core HTTP utility. It wraps `fetch` with JSON headers and `credentials: 'include'` (cookie-based auth).
 
 **Webpack aliases** (importable without relative paths):
 - `actions` → `src/actions/`
 - `components` → `src/components/`
-- `containers` → `src/containers/`
+- `containers` → `src/pages/` (legacy alias name; same target as `pages`)
+- `pages` → `src/pages/`
 - `hooks` → `src/hooks/`
 - `providers` → `src/providers/`
 - `reducers` → `src/reducers/`
@@ -117,11 +118,11 @@ npm run storybook  # Storybook on port 6006
 - Post bodies, comments, and replies render via `react-markdown` (v9, no remark-gfm). The `Markdown` styled wrapper collapses paragraph margins for inline contexts.
 - Voting: `PUT /votes` with `{ post_id, id?, value }`. Toggle off by sending `value: 'removed'`.
 
-### User Profile (`app/src/containers/Account/Show.js` + `api/src/controllers/users.js`)
+### User Profile (`app/src/pages/profile/show.js` + `api/src/controllers/users.js`)
 
 - `PUT /account/:slug/edit` updates user profile. The controller whitelists only `username`, `full_name`, `common_name` — all other fields are stripped.
 - Username has a DB-level UNIQUE constraint (migration `20200519220713`). The controller catches `SequelizeUniqueConstraintError` and returns HTTP 422.
-- The Account page uses an edit-mode toggle: clicking Edit makes the username table cell an inline input; Save/Cancel control the transition.
+- The Profile page (`/profile`; the API path is still `/account/:slug`) uses an edit-mode toggle: clicking Edit makes the username table cell an inline input; Save/Cancel control the transition.
 
 ### Map Tag Filtering (`app/src/components/Map/MapFilters.js`)
 
@@ -159,10 +160,11 @@ Located at `app/src/pages/games/pinmonkey/`. Key patterns:
 - `spawnCheckRef` — set to spawn position after a level transition; BFS safety net runs on that position for one frame, then clears to null.
 - **Critical:** The `ladderAtSpawn` check in the BFS safety net MUST be gated on `spawnCheckRef.current != null`. Without this gate, the BFS fires every frame the player stands on a ladder tile, ejecting them before ladder detection can run.
 
-**Editor JSON panel (`editor/main.js`)**
-- `jsonDraft` is a separate editable copy of the live `mapDataJson` — decoupled so typing doesn't get clobbered by re-renders from state changes.
-- Draft re-syncs to live data only when the panel opens (`showJson` toggling true), not on every `levels`/`map` change.
-- `applyJsonEdits` requires the parsed JSON to be an object with a `levels` array; anything else sets `jsonError` and skips `setMap`/`setLevels`. `pushHistory()` runs before applying so Apply is undoable.
+**Dungeon editor (`editor/`)**
+- Map edits are pure functions in `map-edits.js` (tested); change the map only through `history.edit(...)` so it stays undoable.
+- NPC placements are database rows: `use-npc-placements.js` saves them as you edit, outside undo and the Save button.
+- Removing a level is blocked while NPCs are on it or a later one, because placements store a level index.
+- `JsonPanel`'s `jsonDraft` is a separate copy that re-syncs only when the panel opens, so typing isn't clobbered. Apply needs an object with a non-empty `levels` array.
 
 **Deploy**
 - `npm run deploy` — only run when explicitly instructed. It builds and pushes to production GCS.
