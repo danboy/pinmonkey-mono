@@ -25,6 +25,7 @@ npm run db:migrate         # run pending migrations
 npm run db:reset           # drop, create, migrate, seed
 npm run db:reset:noseeds   # drop, create, migrate (no seeds)
 npm run db:seed:all        # run all seeders
+npm run db:backup          # dump and upload to Cloud Storage; server only, see api/docs/backups.md
 ```
 
 ### Architecture
