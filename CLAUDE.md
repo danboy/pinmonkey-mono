@@ -124,8 +124,9 @@ npm run lint       # ESLint, errors only
 - `DetailsPanel` is one column on phones and two from `md` up, placed with grid areas. The section links are tabs from `md` up and a menu below.
 - Presentational parts (`PlaceHeader`, `VisitInfo`, `EventList`, `CommentBox`, `PlaceTags`) have stories; sample data is in `components/fixtures.js`.
 - Editing a place: hosts may change name and description, admins also slug, status and approval (`updateLocation` in `api/src/controllers/helpers/hosts.js`).
-
-- The host (`/host/places/:slug`) and admin (`/admin/places/:slug`) pages share `pages/place/manage/`: `ManageHeader` and `PlaceEditor`, where `isAdmin` adds the listing controls, photo deletion and new tags.
+- The host (`/host/places/:slug`) and admin (`/admin/places/:slug`) pages share `pages/place/manage/`: `ManageHeader` and `PlaceEditor`, where `isAdmin` adds the listing controls, photo deletion and new tags. The API allows only admins those, so hide or explain them elsewhere.
+- Photos and map open in the shared `Lightbox`. `photosOf(media)` (`components/gallery.js`) turns a place's `media` into `{ id, src }`.
+- Place statuses are labelled in one spot, `manage/statuses.js` (`PLACE_STATUSES`, `PlaceStatusTag`).
 
 ### User Profile (`app/src/pages/profile/show.js` + `api/src/controllers/users.js`)
 

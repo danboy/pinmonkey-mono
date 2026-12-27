@@ -20,7 +20,7 @@ Scaffold a complete new admin section for the resource named: $ARGUMENTS
    - `list.js` — `usePagedTable` + `<TableFilters>` + `PaginateTable` with `addItem` for the red "+" (see `pages/admin/places/list.js`)
    - `show.js` — `useGetQuery({ url: '/admin/$ARGUMENTS/${id}' })`
    - `new.js` — `usePostQuery({ url: '/admin/$ARGUMENTS' })`; navigate on success
-   - `edit.js` — `useGetQuery` + `usePostQuery({ method: 'PUT' })`
+   - `edit.js` — `useGetQuery` + `usePostQuery({ method: 'PUT' })`. Few fields? Edit them on `show.js` instead, with Save disabled until something changed (see `pages/place/manage/details-form.js`)
    - `index.js` — re-export all
 
 5. **Register exports** — add to `app/src/pages/admin/index.js`:

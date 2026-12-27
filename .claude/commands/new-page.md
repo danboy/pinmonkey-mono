@@ -78,6 +78,7 @@ export const $ARGUMENTSShow = () => {
 - Phones first: one column in reading order; move side information next to it from `breakpoint('md')` up with grid areas, so the markup order stays the reading order.
 - Split what draws from what fetches. The drawing part gets stories; components that fetch don't.
 - Give empty lists and failed saves a sentence of their own.
+- Host and admin versions of one page: share the view and pass `isAdmin`, as `pages/place/manage/` does. Check what the API allows each role before showing a control.
 
 ## Private vs public
 

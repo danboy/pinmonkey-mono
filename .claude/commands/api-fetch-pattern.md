@@ -83,8 +83,11 @@ const { post: upload, data, isFetching } = useFileQuery({ url: '/endpoint' })
 
 const formData = new FormData()
 formData.append('file', files[0], files[0].name)
-await upload(formData)
+const res = await upload(formData)
+if (!res) showToast("Couldn't add the photo. Try again.")
 ```
+
+Pass a `FormData` with the `File` itself, never a plain object: that arrives as the text `[object Object]`, which is how place photo uploads were broken.
 
 It already handles `credentials: 'include'` and the 401-refresh-retry dance consistently with `useGetQuery`/`usePostQuery`. If you must drop to a raw `fetch` for a file upload (e.g. outside a component), it still only needs `credentials: 'include'` — never a manual `Authorization` header.
 
