@@ -129,6 +129,12 @@ npm run lint       # ESLint, errors only
 - Photos and map open in the shared `Lightbox`. `photosOf(media)` (`components/gallery.js`) turns a place's `media` into `{ id, src }`.
 - Place statuses are labelled in one spot, `manage/statuses.js` (`PLACE_STATUSES`, `PlaceStatusTag`).
 
+### Events (`app/src/pages/events/`)
+
+- Events can repeat, and can set up fresh trivia or karaoke for each date. How that works is in `api/AGENTS.md`.
+- `ActivitySettings` (`components/Activities/`) holds the trivia/karaoke options, including "Start automatically". Both the "New activity" form and the event form use it.
+- Show `nextStart(event)` and `repeatText(event)` (`utils/schedule.js`), not `start_time` and `recurrance_rule`.
+
 ### User Profile (`app/src/pages/profile/show.js` + `api/src/controllers/users.js`)
 
 - `PUT /account/:slug/edit` updates user profile. The controller whitelists only `username`, `full_name`, `common_name` — all other fields are stripped.
