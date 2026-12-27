@@ -147,18 +147,25 @@ npm run storybook  # Storybook on port 6006
 
 Located at `app/src/pages/games/pinmonkey/`. Key patterns:
 
-**`useTileRegistry` (`hooks/use-tile-registry.js`)**
-- Accepts `(tiles, gridSize, entities = [])`. Pass `levelData.entities` from `main.js`.
-- Skips registering solid tiles at grid cells occupied by ladder entities — ladders are placed on solid tiles in the dungeon data and must remain passable.
+**Game loop (`hooks/use-world.js`, `hooks/use-game-tick.js`)**
+- Logic runs in `useGameTick` at a fixed 60 ticks a second on every display; speeds and cooldowns are per tick. Drawing runs in `useGameFrame` and interpolates between ticks.
+- Nothing that changes while things move may be React state: it would re-render the whole game. Keep it in a world ref (`spritesRef`, `moveTargetRef`, `effectsRef`, `remotePlayersRef`).
+- Several ticks can run before React re-renders, so a tick can't rely on state it just set. That is why `setDialog` and `takeDamage` also update refs.
+
+**Solid tiles (`lib/tile-grid.js`)**
+- Kept in `tileGridRef`, not in `spritesRef`. Ladder tiles are left open even when painted solid.
+
+**Drops between players**
+- `pickupDroppedItem` broadcasts; use `removeDroppedItem` for pickups others report, or clients echo each other forever.
 
 **`EntityRenderer` (`main.js`)**
 - Rest-spreads each entity into `config` (`const { x, y, _levelIndex, ...config } = entity`), so every entity field forwards to sprite actors automatically. New fields need no EntityRenderer change — just add them to the API payload / placement mapping.
 
 **Ladder system (`actors/player.js`)**
 - `activeLadderKeyRef` — key of the ladder currently locking the player out (prevents re-trigger until they step off). Set to the return ladder's key in the `pendingSpawn` effect so the destination ladder doesn't immediately fire back.
-- `ladderCooldownRef` — 30-frame grace period after spawning; ladder detection is skipped while > 0.
-- `spawnCheckRef` — set to spawn position after a level transition; BFS safety net runs on that position for one frame, then clears to null.
-- **Critical:** The `ladderAtSpawn` check in the BFS safety net MUST be gated on `spawnCheckRef.current != null`. Without this gate, the BFS fires every frame the player stands on a ladder tile, ejecting them before ladder detection can run.
+- `ladderCooldownRef` — 30-tick grace period after spawning; ladder detection is skipped while > 0.
+- `spawnCheckRef` — set to spawn position after a level transition; BFS safety net runs on that position for one tick, then clears to null.
+- **Critical:** The `ladderAtSpawn` check in the BFS safety net MUST be gated on `spawnCheckRef.current != null`. Without this gate, the BFS fires every tick the player stands on a ladder tile, ejecting them before ladder detection can run.
 
 **Dungeon editor (`editor/`)**
 - Map edits are pure functions in `map-edits.js` (tested); change the map only through `history.edit(...)` so it stays undoable.

@@ -99,6 +99,6 @@ Key values already in context:
 | `chatMessages` | array | Incoming chat log |
 | `droppedItems` | array | World-dropped items |
 | `questProgress` | object | `{ [questId]: { status, completedSteps } }` |
-| `frame` | number | rAF frame counter (triggers actor effects) |
+| `subscribeTick` / `subscribeFrame` | function | Use through `useGameTick` / `useGameFrame`; per-tick values belong in refs, not state |
 | `spritesRef` | ref | Live sprite registry (id → position) |
 | `solidGridRef` | ref | Spatial grid for collision |

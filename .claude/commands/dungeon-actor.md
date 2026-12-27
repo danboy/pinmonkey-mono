@@ -9,8 +9,8 @@ Scaffold a new dungeon entity for: $ARGUMENTS
 ## Minimal actor scaffold
 
 ```js
-import { useEffect, useRef } from 'react'
 import { useCollision } from '../hooks/use-collision'
+import { useGameTick } from '../hooks/use-game-tick'
 import { usePosition } from '../hooks/use-position'
 import { useWorld } from '../hooks/use-world'
 import { GRID_SIZE } from '../config/constants'
@@ -29,18 +29,15 @@ export const $ARGUMENTS = ({
     entityType: '$ARGUMENTS_lowercase'
   }
 
-  const [position, update] = usePosition(x, y, width, height, cfg)
-  const posRef = useRef(position)
-  useEffect(() => { posRef.current = position }, [position])
-
-  const { frame, spritesRef, addSprite, removeSprite } = useWorld()
+  const { id, posRef, update } = usePosition(x, y, width, height, cfg)
+  const { spritesRef, addSprite, removeSprite } = useWorld()
   const { isColliding, doObjectsCollide } = useCollision()
 
-  useEffect(() => {
-    // per-frame logic here
+  useGameTick(() => {
+    // runs 60 times a second at any screen refresh rate, stops while paused
     const pos = posRef.current
     const player = spritesRef.current?.player?.position
-  }, [frame])
+  })
 
   return null  // canvas renders actors — no DOM output
 }
@@ -61,10 +58,12 @@ import { $ARGUMENTS } from './actors/$ARGUMENTS'
 
 | Hook | Purpose |
 |------|---------|
-| `usePosition(x, y, w, h, cfg)` | Registers sprite in `spritesRef`, returns `[position, update(x, y)]` |
-| `useWorld()` | Access `frame`, `spritesRef`, `addSprite`, `removeSprite`, `takeDamage`, `dealDamage`, etc. |
+| `usePosition(x, y, w, h, cfg)` | Registers sprite in `spritesRef`, returns `{ id, posRef, update(x, y, changes?) }`; moving never re-renders |
+| `useGameTick(fn, order?)` | Game logic, 60 ticks a second (order 0 actors, 1 player, 2 after) |
+| `useGameFrame(fn)` | Drawing only, once per screen frame |
+| `useWorld()` | Access `spritesRef`, `addSprite`, `removeSprite`, `takeDamage`, `dealDamage`, etc. |
 | `useCollision()` | `isColliding(pos)` → sprite or false; `doObjectsCollide(a, b)` → bool |
-| `usePathfinding()` | `findPath(from, to, w, h)` → waypoint array for A* navigation |
+| `usePathfinding()` | `findPath(from, to, avoid?)` → waypoint array for A* navigation |
 
 ## Spatial grid — must set `solid` correctly
 
@@ -77,9 +76,9 @@ import { $ARGUMENTS } from './actors/$ARGUMENTS'
 import { tryMoveTo } from '../lib/behaviours'
 tryMoveTo(tx, ty, pos, cfg.stride, isColliding, update)
 
-// Perpendicular gap-snap (player style)
-import { snapToGap } from '../lib/behaviours'
-const snapped = snapToGap(nextPos, isColliding, SNAP_THRESHOLD)
+// Slide, close up and ease around corners (player style)
+import { resolveMove } from '../lib/movement'
+const { position, hit } = resolveMove(pos, nextPos, stride, isColliding)
 
 // Direct step toward target
 import { moveToTarget } from '../lib/behaviours'
