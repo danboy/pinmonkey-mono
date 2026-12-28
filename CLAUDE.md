@@ -105,7 +105,7 @@ npm run lint       # ESLint, errors only
 
 **Component library:** Shared UI in `src/components/`, with Storybook stories (`*.stories.js`) for isolated development. Forms are in `src/components/forms/`.
 
-**Deployment:** `npm run deploy` builds and uploads to Google Cloud Storage (`gs://www.pinmonkey.com/`).
+**Deployment:** `npm run deploy` builds and uploads to Google Cloud Storage (`gs://www.pinmonkey.com/`). Everything in `public/` is published, so keep source archives out of it.
 
 ---
 
@@ -173,6 +173,10 @@ Located at `app/src/pages/games/pinmonkey/`. Key patterns:
 
 **Solid tiles (`lib/tile-grid.js`)**
 - Kept in `tileGridRef`, not in `spritesRef`. Ladder tiles are left open even when painted solid.
+
+**Art**
+- Characters and tile sheets are images in `app/public/Sprites/`; sheets are lossless WebP, registered in `lib/tilesets.js`. Characters are drawn cropped to the middle half of a square image, so center them.
+- Items are pixel art kept as code: `lib/item-sprites.js`, shown with `ItemIcon`. A new entry in `ITEM_TYPES` needs art there too (tested).
 
 **Drops between players**
 - `pickupDroppedItem` broadcasts; use `removeDroppedItem` for pickups others report, or clients echo each other forever.

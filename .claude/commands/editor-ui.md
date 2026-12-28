@@ -42,7 +42,7 @@ import { ModeButton, SidebarLabel, EditorInput, EditorSelect, Hint, TextButton, 
 
 `editor/paint-controls.js` exports:
 - `<PaintControls>` — shared tiles/decoration/overlay paint sidebar. `options` holds the layer's own settings and decides which controls show: `{ erase, solid }` or `{ erase, opacity }`. `selectedBrush` is `{ kind: 'flat', sheet, tx, ty }`, `{ kind: 'stamp', stampId }` or `{ kind: 'clipboard' }`.
-- Tile art comes from `lib/tilesets.js` (`SHEETS`, `STAMPS`, `FLOOR_TILES`, `WALL_TILES` — Medieval Tavern 48px sheets under `public/Sprites/Medieval Tavern/`) and is drawn via `lib/tile-renderer.js`'s `drawTileCellRect`, shared with the live game canvas so the editor preview matches gameplay exactly.
+- Tile art comes from `lib/tilesets.js` (`SHEETS`, `STAMPS`, `FLOOR_TILES`, `WALL_TILES` — 48px WebP sheets under `public/Sprites/bar/` and `public/Sprites/Modern Bar/`) and is drawn via `lib/tile-renderer.js`'s `drawTileCellRect`, shared with the live game canvas so the editor preview matches gameplay exactly.
 
 Only define a new styled component when nothing in `ui.js` fits — and if it's reusable, add it to `ui.js`.
 
@@ -57,6 +57,8 @@ Only define a new styled component when nothing in `ui.js` fits — and if it's 
 - `components/` — `EntityInspector` and `NpcInspector` (sidebars), `EditorToolbar`, `LevelTabs`, `PublishPanel`, `JsonPanel`, `TileCanvas`, `BoardMarkers`. They take data plus `onChange(id, patch)`-style callbacks and never call the API, so each has stories.
 
 A new pointer interaction is a new gesture `type` in `main.js` (see the comment above `boardRef`), not another set of state and refs. `pickingTile` (`{ id, areaIndex, key }`) is the only tile-picking state.
+
+Show an item type with `<ItemIcon type={...} />` (`../components/item-icon.js`), not a colored dot.
 
 `dialog-editor.js`, `color-picker.js` and `toast.js` are also used outside the editor.
 
@@ -166,30 +168,15 @@ const pickWithEyeDropper = async () => {
 
 {hasEyeDropper && (
   <IconButton type="button" onClick={pickWithEyeDropper} title="Pick from screen">
-    <EyeDropperSVGIcon />
+    {/* an Icon */}
   </IconButton>
 )}
 ```
 
-## Inline SVG icons
+## Icons
 
-Use inline SVG for icons — no icon library installed. Keep `fill="currentColor"` so they inherit button color.
-
-```jsx
-const EyeDropperIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-3.12 3.12-1.41-1.42-1.42 1.42 1.41 1.41-6.6 6.6A2 2 0 0 0 5 16v3h3a2 2 0 0 0 1.42-.59l6.6-6.6 1.41 1.42 1.42-1.42-1.42-1.41 3.12-3.12a1 1 0 0 0 .16-1.65z" />
-  </svg>
-)
-```
+Use the theme's icons through the shared `Icon` component. Don't draw inline SVG.
 
 ## Color math utilities
 
-`palette.js` already exports these — import if needed elsewhere:
-
-```js
-// These live in palette.js but are not exported — copy if reusing:
-const hsvToRgb = (h, s, v) => { /* ... */ }
-const rgbToHex = (r, g, b) => '#' + [r,g,b].map(c => c.toString(16).padStart(2,'0')).join('')
-const hexToHsv = (hex) => { /* ... */ }
-```
+In `editor/components/colorWheel.js`; import from there.

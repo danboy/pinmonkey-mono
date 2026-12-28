@@ -45,14 +45,11 @@ export const $ARGUMENTS = ({
 
 ## Wire into a dungeon map
 
-In `map.js` (or wherever actors are spawned), import and render:
+`EntityRenderer` in `main.js` picks the actor by `entityType`: import yours there and add its case. Every entity field reaches the actor in `config`.
 
-```jsx
-import { $ARGUMENTS } from './actors/$ARGUMENTS'
+## Draw it
 
-// In the level config or entity list:
-<$ARGUMENTS key={entity.id} {...entity} />
-```
+`components/canvas.js` draws every sprite in `drawLocalSprite`. A type it doesn't know becomes a colored circle, so add a branch for yours. Large or detailed art is an image in `public/Sprites/`; small art with few colors can be code, like the items in `lib/item-sprites.js`.
 
 ## Key hooks
 
