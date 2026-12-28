@@ -125,8 +125,10 @@ npm run lint       # ESLint, errors only
 - `DetailsPanel` is one column on phones and two from `md` up, placed with grid areas. The section links are tabs from `md` up and a menu below.
 - Presentational parts (`PlaceHeader`, `VisitInfo`, `EventList`, `CommentBox`, `PlaceTags`) have stories; sample data is in `components/fixtures.js`.
 - Editing a place: hosts may change name and description, admins also slug, status and approval (`updateLocation` in `api/src/controllers/helpers/hosts.js`).
-- The host (`/host/places/:slug`) and admin (`/admin/places/:slug`) pages share `pages/place/manage/`: `ManageHeader` and `PlaceEditor`, where `isAdmin` adds the listing controls, photo deletion and new tags. The API allows only admins those, so hide or explain them elsewhere.
+- The host (`/host/places/:slug`) and admin (`/admin/places/:slug`) pages share `pages/place/manage/`: `ManageHeader` and `PlaceEditor`, where `isAdmin` adds the listing controls and new tags. The API allows only admins those, so hide or explain them elsewhere. Hosts and admins can both add and delete photos (`canDeleteAsset` in the same helper).
+- Admins can edit many places at once from `/admin/places` (`pages/admin/places/bulk-edit.js`): `PUT /admin/locations` with `ids` and the changes (`helpers/bulk_locations.js`), all saved or none. It skips the `Location` hooks, which would overwrite every slug.
 - Photos and map open in the shared `Lightbox`. `photosOf(media)` (`components/gallery.js`) turns a place's `media` into `{ id, src }`.
+- `Camera` (`components/Camera.js`) needs https (or localhost). Toasts are hidden behind it, so errors show inside it.
 - Place statuses are labelled in one spot, `manage/statuses.js` (`PLACE_STATUSES`, `PlaceStatusTag`).
 
 ### Events (`app/src/pages/events/`)
